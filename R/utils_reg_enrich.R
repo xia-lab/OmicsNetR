@@ -48,9 +48,8 @@ my.reg.enrich <- function(file.nm, fun.type, ora.vec, netInv, idType, sourceView
 
   hit.freq <- count(edge.res, 'id')
   hit.freq <- hit.freq[order(hit.freq$freq, decreasing = TRUE),]
-  hit.freqnm <- count(edge.res, 'name')
-  hit.freqnm <- hit.freqnm[order(hit.freqnm$freq, decreasing = TRUE),]
-  hit.freq$name <- hit.freqnm$name
+  # each id's own name, looked up by the id: a second count sorted on its own put names beside other ids where hit counts tie
+  hit.freq$name <- edge.res$name[match(hit.freq$id, edge.res$id)]
   hits.gene <- list()
 
   if(idType == "uniprot"){
