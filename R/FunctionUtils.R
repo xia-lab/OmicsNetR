@@ -289,6 +289,9 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
   # now, clean up result, synchronize with hit.query
   res.mat <- res.mat[hit.num>0,,drop = F];
   hits.query <- hits.query[hit.num>0];
+  # the sets the query reached at all: what this test ranked, of which the listing below keeps the ones that pass
+  n.tested <- nrow(res.mat);
+  res.listed <- NULL; hits.listed <- NULL;
 
   if(nrow(res.mat)> 1){
     # order by p value
@@ -304,6 +307,8 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
     }else{
       res.mat <- res.mat[imp.inx,];
       hits.query <- hits.query[imp.inx];
+      # the whole listing, kept before the cap below: the cap is what the page and its json hold, not the result, and whoever counts the sets that pass reads this
+      res.listed <- res.mat; hits.listed <- hits.query;
       if(sum(imp.inx) > 120){
         # now, clean up result, synchronize with hit.query
         res.mat <- res.mat[1:120,];
@@ -311,12 +316,14 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
       }
     }
   }
+  if(is.null(res.listed)){ res.listed <- res.mat; hits.listed <- hits.query; }
 
   # add a new column containing pathway names
   ###########
   #### note the column position shifts by one as new columns introduced
   ###########
   resTable <- data.frame(Pathway=rownames(res.mat),IDs=as.vector(current.setids[names(hits.query)]), res.mat);
+  resTable.all <- data.frame(Pathway=rownames(res.listed),IDs=as.vector(current.setids[names(hits.listed)]), res.listed);
   current.msg <<- "Functional enrichment analysis was completed";
 
   # write json
@@ -366,6 +373,10 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
   dataSet$imgSet$enrTables[[type]]$current.setids <- current.setids;
   dataSet$imgSet$enrTables[[type]]$res.mat<- res.mat;
   dataSet$imgSet$enrTables[[type]]$current.geneset.symb <- current.geneset.symb;
+  # the listing before the page's cap of 120 sets, and how many sets were ranked: table / hits.query are what the page shows
+  dataSet$imgSet$enrTables[[type]]$table.all <- resTable.all;
+  dataSet$imgSet$enrTables[[type]]$hits.query.all <- hits.listed;
+  dataSet$imgSet$enrTables[[type]]$n.tested <- n.tested;
   #print(paste("saveType==" ,save.type))
   dataSet <<- dataSet
 
