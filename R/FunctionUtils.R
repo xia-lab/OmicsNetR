@@ -340,7 +340,9 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
     fun.ids = fun.ids,
     fun.pval = fun.pval,
     fun.padj = fun.padj,
-    hit.num = hit.num
+    hit.num = hit.num,
+    n.tested = n.tested,
+    n.listed = nrow(resTable.all)
   );
   json.mat <- toJSON(json.res);
   json.nm <- paste(file.nm, ".json", sep="");
@@ -385,7 +387,10 @@ PerformEnrichAnalysis <- function(file.nm, fun.type, ora.vec, save.type="network
   csv.nm <- paste(file.nm, ".csv", sep="");
   a <- lapply(fun.anot,function(x){paste(x,collapse = "; ")})
   resTable$ids <- unlist(a);
-  fast.write.csv(resTable, file=csv.nm, row.names=F);
+  # the result file is the whole listing, not the 120 sets the page and its json hold: whoever reads the file to count the sets that pass a cutoff would read 120 for any larger result
+  listing <- resTable.all;
+  listing$ids <- unlist(lapply(hits.listed, function(x){paste(x,collapse = "; ")}));
+  fast.write.csv(listing, file=csv.nm, row.names=F);
   fast.write.csv(resTable, file=paste0(type, "_enr_table.csv"), row.names=F);
   Sys.sleep(0.05);  # CRITICAL: Prevent race condition - allow file system to sync before Java reads
 
