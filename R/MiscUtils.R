@@ -792,6 +792,7 @@ run_func_via_microservice <- function(func, args = list(), timeout_sec = 60) {
   # files, so the child only needs those helpers defined; the result travels back through the files.
   if (requireNamespace("callr", quietly = TRUE)) {
     child_failed <- FALSE
+    timed_out <- FALSE
     res <- tryCatch(
       callr::r(
         func = function(func, args) {
@@ -807,9 +808,21 @@ run_func_via_microservice <- function(func, args = list(), timeout_sec = 60) {
           assign("ov_qs_read", ov_qs_read, globalenv()); assign("ov_qs_save", ov_qs_save, globalenv()); assign("ov_qs_exists", ov_qs_exists, globalenv())
           do.call(func, args)
         },
-        args = list(func = func, args = args), timeout = timeout_sec, show = FALSE
+        args = list(func = func, args = args), timeout = timeout_sec, show = FALSE,
+        # supervise: the child dies with this process. callr enforces the timeout from here, so a child left behind when this
+        # process is killed would run without any limit.
+        supervise = TRUE
       ),
-      error = function(e) { message("[rc_microservice] child failed (", conditionMessage(e), "); running in-process"); child_failed <<- TRUE; NULL })
+      error = function(e) {
+        if (inherits(e, "callr_timeout_error")) {
+          # A job that ran out of time is not run again in-process: setTimeLimit cannot stop C code (dist, hclust, BLAS),
+          # so it would run without a limit inside this process. The caller sees no result, as for any failed child.
+          message("[rc_microservice] child stopped after ", timeout_sec, " s; not run again in-process")
+          timed_out <<- TRUE
+          return(NULL)
+        }
+        message("[rc_microservice] child failed (", conditionMessage(e), "); running in-process"); child_failed <<- TRUE; NULL })
+    if (timed_out) return(invisible(NULL))
     if (!child_failed) return(res)
   }
   # Fallback: run in-process (correct result; no separate-process memory reclaim).
