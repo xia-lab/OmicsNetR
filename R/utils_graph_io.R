@@ -20,6 +20,12 @@ my.read.graphfile <- function(dataSetObj=NA, fileName, fileType) {
     res <- ProcessOmicsNetJson(dataSet, fileName);
     return(res);
   }else if(fileType == "jsonGraph"){
+    # the viewer draws this file as it is, so make sure there is a network in it
+    obj <- tryCatch(RJSONIO::fromJSON(fileName), error = function(e) NULL);
+    if(!all(c("nodes", "edges") %in% names(obj))){
+      current.msg <<- "No nodes and edges were found, so this is not an OmicsNet Graph File. For a file made with 'Save Network', choose the file type OmicsNet (.json).";
+      return(0);
+    }
     return(.set.nSet(dataSet));
   }else if(fileType == "graphml"){
     graphX = tryCatch({
