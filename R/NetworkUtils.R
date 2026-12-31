@@ -1891,7 +1891,7 @@ PlotDegreeHistogram <- function(imgNm, netNm = "NA", dpi=72, format="png"){
   }
   G.degrees <- degree(overall.graph)
   G.degree.histogram <- as.data.frame(table(G.degrees))
-  G.degree.histogram[,1] <- as.numeric(G.degree.histogram[,1])
+  G.degree.histogram[,1] <- as.numeric(as.character(G.degree.histogram[,1]))
 
   if (exists("WfSaveFigureData")) tryCatch(WfSaveFigureData("degree_distribution", G.degree.histogram), error=function(e) NULL)
 
@@ -1921,7 +1921,7 @@ PlotBetweennessHistogram <- function(imgNm, netNm = "NA",dpi=72, format="png"){
   }
   G.degrees <- betweenness(overall.graph);
   G.degree.histogram <- as.data.frame(table(G.degrees));
-  G.degree.histogram[,1] <- as.numeric(G.degree.histogram[,1]);
+  G.degree.histogram[,1] <- as.numeric(as.character(G.degree.histogram[,1]));
 
   if (exists("WfSaveFigureData")) tryCatch(WfSaveFigureData("betweenness_distribution", G.degree.histogram), error=function(e) NULL)
 
